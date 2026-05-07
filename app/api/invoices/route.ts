@@ -20,7 +20,19 @@ export async function POST(req: NextRequest) {
   try {
     const user = await requireUser();
     const body = await req.json();
-    const { customerId, number, dueDate, lineItems } = body;
+    const { customerId, number, dueDate, lineItems, templateId } = body;
+
+    let validatedTemplateId: string | null = null;
+    if (templateId) {
+      const t = await prisma.template.findFirst({
+        where: { id: templateId, userId: user.id },
+        select: { id: true },
+      });
+      if (!t) {
+        return NextResponse.json({ error: "Invalid templateId" }, { status: 400 });
+      }
+      validatedTemplateId = t.id;
+    }
 
     const invoice = await prisma.invoice.create({
       data: {
@@ -29,6 +41,7 @@ export async function POST(req: NextRequest) {
         number,
         dueDate: new Date(dueDate),
         currencyCode: user.currencyCode,
+        templateId: validatedTemplateId,
         lineItems: { create: lineItems },
       },
     });

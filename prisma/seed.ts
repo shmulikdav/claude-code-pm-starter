@@ -28,6 +28,32 @@ const LINE_ITEM_TEMPLATES = [
   { description: "Hourly consultation", unitPriceCents: 15000 },
 ];
 
+const STARTER_TEMPLATES: Array<{
+  name: string;
+  notes: string | null;
+  lines: Array<{ description: string; quantity: number; unitPriceCents: number }>;
+}> = [
+  {
+    name: "Hourly Consulting",
+    notes: "Net-30. Hours billed in 15-minute increments.",
+    lines: [{ description: "Hourly consultation", quantity: 10, unitPriceCents: 15000 }],
+  },
+  {
+    name: "Fixed-Price Project",
+    notes: "50% on signing, 50% on delivery.",
+    lines: [
+      { description: "Discovery & strategy session", quantity: 1, unitPriceCents: 50000 },
+      { description: "Frontend implementation (week)", quantity: 4, unitPriceCents: 350000 },
+      { description: "Handoff & documentation", quantity: 1, unitPriceCents: 80000 },
+    ],
+  },
+  {
+    name: "Monthly Retainer",
+    notes: "Auto-renews unless cancelled with 30 days notice.",
+    lines: [{ description: "Monthly retainer block (20 hrs)", quantity: 1, unitPriceCents: 300000 }],
+  },
+];
+
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -45,6 +71,8 @@ async function main() {
   await prisma.lineItem.deleteMany();
   await prisma.invoice.deleteMany();
   await prisma.customer.deleteMany();
+  await prisma.templateLine.deleteMany();
+  await prisma.template.deleteMany();
   await prisma.user.deleteMany();
 
   for (const userData of SAMPLE_USERS) {
@@ -64,6 +92,17 @@ async function main() {
         })
       )
     );
+
+    for (const t of STARTER_TEMPLATES) {
+      await prisma.template.create({
+        data: {
+          userId: user.id,
+          name: t.name,
+          notes: t.notes,
+          lines: { create: t.lines },
+        },
+      });
+    }
 
     let invoiceCounter = 1;
     for (let i = 0; i < 50; i++) {
@@ -110,7 +149,7 @@ async function main() {
     }
   }
 
-  console.log("Seeded 5 users, 20 customers each, 50 invoices each.");
+  console.log("Seeded 5 users, 20 customers each, 50 invoices each, 3 starter templates each.");
   console.log("Login with email: demo@invoiceflow.test / password: password123");
 }
 
